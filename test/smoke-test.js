@@ -152,10 +152,17 @@ step('execute whole script (incl. boot())', () => {
       onSubjectSelectChange: onSubjectSelectChange, saveTierEditor: saveTierEditor, addTierRow: addTierRow,
       loadDemo: loadDemo, resetAll: resetAll, exportJSON: exportJSON, handleImportFile: handleImportFile,
       cycleTheme: cycleTheme, flushState: flushState, loadState: loadState,
+      themeResolved: themeResolved, applyTheme: applyTheme,
       examTotal: examTotal, subjectStats: subjectStats, totalStats: totalStats,
       isComplete: isComplete, subjectKeys: subjectKeys, matchTier: matchTier, nextTier: nextTier,
       sortedExams: sortedExams, buildLineData: buildLineData, buildRadarData: buildRadarData,
-      examCardHtml: examCardHtml, tierPanelHtml: tierPanelHtml
+      examCardHtml: examCardHtml, tierPanelHtml: tierPanelHtml,
+      renderSolidView: renderSolidView, buildSolidScene: buildSolidScene, solidStatsHtml: solidStatsHtml,
+      SOLID_H: SOLID_H,
+      renderReportPoster: renderReportPoster, buildReportCanvas: buildReportCanvas,
+      openReportExport: openReportExport, setReportPreviewTheme: setReportPreviewTheme,
+      downloadReportImage: downloadReportImage,
+      REPORT_W: REPORT_W, REPORT_H: REPORT_H, REPORT_SCALE: REPORT_SCALE
     };`
   );
   H = factory(
@@ -166,6 +173,7 @@ step('execute whole script (incl. boot())', () => {
 ok('boot() rendered dashboard metric cards', byId.get('dashStats') && byId.get('dashStats').innerHTML.indexOf('总分平均') >= 0);
 ok('boot() rendered tier card (empty state)', byId.get('dashTier').innerHTML.indexOf('还没有可用于参考的总分') >= 0);
 ok('brand bar shows six subjects', byId.get('brandSub').textContent.indexOf('语文') >= 0);
+ok('homepage link https://github.com/WWKKX2 present (topbar / footer / about)', (html.match(/https:\/\/github\.com\/WWKKX2/g) || []).length >= 3 && html.indexOf('data-ext-home') >= 0);
 ok('radar and trend canvases registered data', byId.get('dashRadarCanvas').width > 0 && byId.get('dashTrendCanvas').width > 0);
 
 console.log('\n[2] Load sample data');
@@ -189,6 +197,77 @@ ok('settings view renders full-mark inputs', byId.get('fullMarkGrid').innerHTML.
 ok('radar: all 3 data sources render', ['latest', 'exam', 'avg'].every(m => {
   H.uiState.radarMode = m; H.renderView('charts'); return true;
 }));
+
+console.log('\n[3b] Solid 3D view (three scenes)');
+step('switchView(solid) renders readout cards + stage', () => H.switchView('solid'));
+ok('solid stats rendered', byId.get('solidStats').innerHTML.indexOf('六科平均得分率') >= 0);
+ok('solid stats include best / worst / tier', byId.get('solidStats').innerHTML.indexOf('最强科目') >= 0
+  && byId.get('solidStats').innerHTML.indexOf('最弱科目') >= 0 && byId.get('solidStats').innerHTML.indexOf('层次参考') >= 0);
+ok('solid canvas allocated pixels', byId.get('solidCanvas').width > 0);
+ok('solid legend rendered', byId.get('solidLegend').innerHTML.indexOf('legend-item') >= 0);
+const subScene = H.buildSolidScene('subjects');
+ok('subjects scene: 6 columns, all present', subScene.items.length === 6 && subScene.items.every(it => it.h > 0 && !it.ghost));
+ok('subjects scene: height ∝ avg rate (math)', Math.abs(subScene.items[1].h - (882 / 7) / 150 * H.SOLID_H) < 1e-6);
+ok('subjects scene: floor labels in 3+1+2 order', subScene.items.map(it => it.floorText).join('') === '语文数学外语物理化学生物');
+ok('subjects tipRows: avg / rate / max-min', subScene.tipRows(1).indexOf('平均分') >= 0
+  && subScene.tipRows(1).indexOf('平均得分率') >= 0 && subScene.tipRows(1).indexOf('最高 / 最低') >= 0);
+const examScene = H.buildSolidScene('exams');
+ok('exams scene: 7 towers', examScene.items.length === 7);
+ok('exams scene: exactly 1 ghost tower (incomplete exam)', examScene.items.filter(it => it.ghost).length === 1);
+ok('exams scene: complete tower height ∝ total (640)', Math.abs(examScene.items[6].h - 640 / 750 * H.SOLID_H) < 1e-6);
+ok('exams scene: tower color = matched tier color', examScene.items[6].color === (H.matchTier(640, H.Store.state.config.tiers) || {}).color);
+ok('exams tipRows: total + tier, ghost explains not counted', examScene.tipRows(6).indexOf('总分 640 / 750') >= 0
+  && examScene.tipRows(4).indexOf('已录 3/6 科') >= 0);
+const tierScene = H.buildSolidScene('tiers');
+ok('tiers scene: 7 steps + 1 ultramarine marker', tierScene.items.length === 8 && tierScene.items[7].marker === true);
+ok('tiers scene: steps ascend left to right', tierScene.items[0].h < tierScene.items[3].h && tierScene.items[3].h < tierScene.items[6].h);
+ok('tiers scene: marker stem lands on matched tier step (中上 211 = step 4), marker floats above all steps',
+  Math.abs(tierScene.items[7].stemY - tierScene.items[3].h) < 1e-6
+  && tierScene.items[7].y0 > Math.max.apply(null, tierScene.items.slice(0, 7).map(it => it.h)));
+ok('tiers tipRows: marker gap + active tier', tierScene.tipRows(7).indexOf('当前定位') >= 0 && tierScene.tipRows(7).indexOf('距下一档') >= 0
+  && tierScene.tipRows(3).indexOf('当前所在') >= 0);
+step('render exams scene', () => { H.uiState.solidScene = 'exams'; H.renderView('solid'); });
+ok('exams scene title updated', byId.get('solidTitle').textContent.indexOf('总分塔阵') >= 0);
+step('render tiers scene', () => { H.uiState.solidScene = 'tiers'; H.renderView('solid'); });
+ok('tiers scene note mentions ultramarine marker', byId.get('solidNote').textContent.indexOf('群青游标') >= 0);
+step('back to subjects scene', () => { H.uiState.solidScene = 'subjects'; H.renderView('solid'); });
+ok('subjects title restored', byId.get('solidTitle').textContent.indexOf('六科均分柱阵') >= 0);
+
+console.log('\n[3c] Report poster export (Canvas offscreen)');
+function recCtx() {
+  const t = {
+    texts: [],
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    measureText: s => ({ width: String(s).length * 8 }),
+    fillText(s) { t.texts.push(String(s)); }
+  };
+  return new Proxy(t, { get(o, k) { return (k in o) ? o[k] : function () {}; }, set(o, k, v) { o[k] = v; return true; } });
+}
+let rctx = null;
+const poster = { width: 0, height: 0, getContext() { rctx = recCtx(); return rctx; } };
+step('renderReportPoster(light) draws poster', () => H.renderReportPoster(poster, 'light'));
+ok('poster canvas = 2160 x 2920', poster.width === 2160 && poster.height === 2920);
+ok('poster header + brand', rctx.texts.indexOf('成绩报告') >= 0 && rctx.texts.indexOf('本机离线生成 · 数据不上传') >= 0);
+ok('poster cover: avg total 600.3', rctx.texts.indexOf('600.3') >= 0);
+ok('poster cover: latest complete 640', rctx.texts.indexOf('640') >= 0);
+ok('poster tier card: matched tier + gap', rctx.texts.indexOf('中上 211 / 强一本') >= 0
+  && rctx.texts.indexOf('距「中游 985 / 顶尖 211」还差 9.7 分') >= 0);
+ok('poster six-subject sections present', ['语文', '数学', '外语', '物理', '化学', '生物'].every(n => rctx.texts.indexOf(n) >= 0));
+ok('poster radar + trend titles', rctx.texts.indexOf('六科雷达') >= 0 && rctx.texts.indexOf('总分走势') >= 0 && rctx.texts.indexOf('单科平均') >= 0);
+ok('poster footer disclaimer', rctx.texts.some(x => x.indexOf('不作为志愿填报依据') >= 0));
+step('renderReportPoster(dark) draws poster', () => H.renderReportPoster(poster, 'dark'));
+ok('dark poster still has header + tier', rctx.texts.indexOf('成绩报告') >= 0 && rctx.texts.indexOf('中上 211 / 强一本') >= 0);
+step('openReportExport() builds preview modal with stub canvas', () => H.openReportExport());
+ok('report modal registered', byId.get('modalRoot').classList.contains('open'));
+ok('report modal body includes preview img + theme switch', (() => {
+  let html = '';
+  created.forEach(el => { if (el.innerHTML && el.innerHTML.indexOf('reportPreviewImg') >= 0) html = el.innerHTML; });
+  return html.indexOf('data-report-theme="light"') >= 0 && html.indexOf('data-report-theme="dark"') >= 0;
+})());
+step('setReportPreviewTheme(dark) rebuilds canvas without throw', () => H.setReportPreviewTheme('dark'));
+step('setReportPreviewTheme(light) rebuilds canvas without throw', () => H.setReportPreviewTheme('light'));
+step('downloadReportImage() falls back to dataURL when toBlob missing', () => H.downloadReportImage());
 
 console.log('\n[4] Input (full / incomplete / validation)');
 /* simulate score input via scoreGrid's input handler (registered by bindEvents) */
@@ -300,6 +379,16 @@ ok('imported tier match correct', (H.matchTier(H.totalStats().avg, H.Store.state
 step('export JSON (Blob + a.click)', () => H.exportJSON());
 step('theme cycles 3x back to auto', () => { H.cycleTheme(); H.cycleTheme(); H.cycleTheme(); });
 ok('theme back to auto', H.Store.state.config.theme === 'auto');
+ok('themeResolved() maps light / dark / auto', H.themeResolved('light') === 'light' && H.themeResolved('dark') === 'dark'
+  && (H.themeResolved('auto') === 'light' || H.themeResolved('auto') === 'dark'));
+step('cycleTheme() without View Transitions falls back to color fade class', () => {
+  H.Store.state.config.theme = 'light'; H.applyTheme();
+  H.cycleTheme(); // light -> dark（解算结果变化）
+  if (!documentStub.documentElement.classList.contains('theme-fading')) throw new Error('expected html.theme-fading during fallback switch');
+  if (documentStub.documentElement.getAttribute('data-theme') !== 'dark') throw new Error('expected dark theme applied');
+  H.Store.state.config.theme = 'auto'; H.applyTheme();
+  documentStub.documentElement.classList.remove('theme-fading');
+});
 step('flushState() to disk', () => H.flushState());
 ok('localStorage matches memory', JSON.parse(localStorageStub.getItem('hs-grade-report-v1')).exams.length === 7);
 step('reload from localStorage (loadState)', () => H.loadState());
@@ -310,6 +399,22 @@ step('clear all with confirm', () => {
 });
 ok('cleared', H.Store.state.exams.length === 0);
 ok('dashboard shows empty-state text', (() => { H.renderView('dashboard'); return byId.get('dashRecent').innerHTML.indexOf('还没有任何考试记录') >= 0; })());
+step('solid view on empty data: ghost columns only, no marker, no throw', () => {
+  H.renderView('solid');
+  const sub = H.buildSolidScene('subjects');
+  if (!sub.items.every(it => it.ghost && it.h === 0)) throw new Error('expected ghost columns only');
+  if (H.buildSolidScene('exams').items.length !== 0) throw new Error('exams scene should be empty');
+  if (H.buildSolidScene('tiers').items.some(it => it.marker)) throw new Error('no marker without any score');
+});
+ok('solid stats fall back to placeholders', byId.get('solidStats').innerHTML.indexOf('—') >= 0);
+step('report poster on empty data: placeholders, no throw', () => {
+  const emptyPoster = { width: 0, height: 0, getContext() { rctx = recCtx(); return rctx; } };
+  H.renderReportPoster(emptyPoster, 'light');
+  if (rctx.texts.indexOf('—') < 0) throw new Error('expected placeholder dash');
+  if (rctx.texts.indexOf('暂无成绩数据') < 0) throw new Error('expected radar empty state');
+  if (!rctx.texts.some(x => x.indexOf('暂无六科齐全的考试') >= 0)) throw new Error('expected trend empty state');
+  if (!rctx.texts.some(x => x.indexOf('还没有考试记录') >= 0)) throw new Error('expected cover empty hint');
+});
 
 console.log('\n================ SMOKE TEST: ' + (failures === 0 ? 'all passed \u2705' : failures + ' failed \u274c') + ' ================');
 process.exit(failures === 0 ? 0 : 1);

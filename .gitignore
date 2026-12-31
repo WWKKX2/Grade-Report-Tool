@@ -26,6 +26,13 @@ coverage/
 成绩报告备份-*.json
 hs-grade-report-*.json
 
+# Build output of desktop shell (build.bat)
+pack/dist/
+pack/winres/rsrc_*.syso
+
+# Crash dump written next to the exe on startup failure
+启动失败-*.txt
+
 # Recovery / temporary logs
 _acl-recovery/
 *.log
