@@ -1,6 +1,6 @@
 {
   "name": "grade-report-tool",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "高中生个人成绩报告工具 · 单文件 HTML · 零依赖 · 双击即用",
   "private": true,
   "license": "MIT",

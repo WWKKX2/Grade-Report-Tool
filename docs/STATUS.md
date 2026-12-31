@@ -18,7 +18,7 @@
 | 作者主页 | `https://github.com/WWKKX2`（顶部 GitHub 图标 / 页脚「GitHub 主页 ↗」/ 设置「关于这个工具」；exe 内点击交系统默认浏览器） |
 | 响应式 | 桌面 / 平板（≤900px）/ 手机（≤560px） |
 | 视觉 | **INK & ULTRAMARINE**（2026-12-31 重设计落地），见 [DESIGN-LANGUAGE.md](DESIGN-LANGUAGE.md) |
-| 版本 | package.json `1.0.0`；视觉重设计尚未单独打版本号 |
+| 版本 | `1.1.0`（2026-12-31 发布 GitHub Release `v1.1.0`，附件 `GradeReport.exe`；package.json 与 winres 版本资源同步为 1.1.0） |
 
 ## 3. 功能清单
 
@@ -112,6 +112,7 @@
 
 | 日期 | 变更 |
 |---|---|
+| 2026-12-31 | **v1.1.0 发布**：版本号 1.0.0 → 1.1.0（package.json / winres 资源 / exe 版本信息同步），`build.bat` 重建 `GradeReport.exe`（7,660,544 字节），打 tag `v1.1.0` 并把 exe 作为 GitHub Release 附件发布 |
 | 2026-12-31 | **主题切换动效重做 + 作者主页链接**：① 换肤从 0.55s 硬边 `clip-path circle` + `--ease-soft` 改为「墨染晕开」——`@property --vt-r` 驱动径向渐变 `mask-image` 软边揭示（实心区 78% + 窄渐隐带，无大面积灰雾），0.86s `cubic-bezier(.42,.03,.22,1)` 慢起—加速—长尾收束，半径终值按按钮到最远屏幕角动态计算；解算结果不变不播放；不支持 VT/`@property` 时退回 580ms 全页颜色过渡；② 新增 `https://github.com/WWKKX2` 三处入口（顶栏 GitHub 图标 `.gh-btn` / 页脚 `.site-foot` / 设置关于 `.about-link`），exe 宿主内点击经 `__wbWinCmd('open:…')` → Go `openExternal` 用系统默认浏览器打开；smoke 新增链接存在、`themeResolved()`、降级 `theme-fading` 断言；无头 Chromium 逐帧录屏 + 降级路径 + 移动端 + exe 外链拦截模拟全部通过；`build.bat` 重建 `GradeReport.exe` 7,660,544 字节；文档同步 |
 | 2026-12-31 | **新增「成绩报告图片导出」**：§10.5 纯 Canvas 离屏海报（逻辑稿 1080×1460 ×2 → 2160×2920 PNG；品牌栏 / 总分平均封面 / 选科 chips / 层次色带 + 群青游标 / 六科雷达 / 单科平均 / 总分走势 / 页脚；浅色纸面 `#F3F1EA` 与深色图纸 `#0A0A0D` 两套色板，平涂 + 发丝线）；入口在概览 hero 与设置「数据管理」，预览弹窗可切纸面风格并下载 `成绩报告-YYYY-MM-DD.png`；空数据占位空态；smoke 新增 [3c] 报告海报（17 项断言/步骤 + 空数据）；无头 Chromium 实测深浅海报、设置入口、深色主题默认、`390×844` 移动端弹窗与 PNG 下载均通过；预览图 `docs/report-preview-*.png`；`build.bat` 重建 `GradeReport.exe` 7,565,312 字节；文档同步 |
 | 2026-12-31 | **Windows 单文件 exe 打包**：新增 `pack/` Go 桌面外壳（窗口写法沿用 WKX2's MBTI：单实例互斥体、WebView2 独立窗口、仿 macOS 标题栏子类化 + 注入红绿灯/居中标题/边缘缩放）与 `build.bat` 一键构建，产物 `GradeReport.exe`（约 7.5 MB）；适配点：固定本地端口 `127.0.0.1:47391` 保 localStorage 同源、数据目录 `%LOCALAPPDATA%\GradeReportTool`、标题栏平涂 + 发丝线并随页面深浅主题换色；`app.log` 实测窗口 / 标题栏 / 导航 / 激活同步正常，Chromium 注入核对样式零报错；文档同步 |

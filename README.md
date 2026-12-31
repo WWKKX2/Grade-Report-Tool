@@ -39,7 +39,7 @@
 
 ## 🪟 Windows 单文件 exe（可选）
 
-除浏览器直开外，仓库根目录还附带 `GradeReport.exe`（约 7.7 MB）：把 `index.html` 内嵌进 Go 静态二进制 + WebView2 独立窗口，**单个 exe 双击即用**，不依赖浏览器、可复制到桌面 / U 盘任意移动。
+除浏览器直开外，可直接从 [Releases](https://github.com/WWKKX2/Grade-Report-Tool/releases/latest) 下载 `GradeReport.exe`（v1.1.0，约 7.7 MB），仓库根目录也附带同一份：把 `index.html` 内嵌进 Go 静态二进制 + WebView2 独立窗口，**单个 exe 双击即用**，不依赖浏览器、可复制到桌面 / U 盘任意移动。
 
 - **外观**：仿 macOS 窗口 —— 左上红绿黄三键（失焦变灰、悬停显示符号）、居中标题、无原生标题栏、Win11 圆角、内缩 10px 的八向缩放热区、标题栏空白处拖动 / 双击最大化；配色跟随 INK & ULTRAMARINE 深浅主题（平涂 + 发丝线底边，无毛玻璃）。窗口外壳写法沿用 WKX2's MBTI 的 `pack`（Go 子类化窗口 + 页面注入标题栏）。
 - **数据**：exe 内是本地固定端口 `http://127.0.0.1:47391`（被占时顺延），WebView2 数据目录固定在 `%LOCALAPPDATA%\GradeReportTool\WebView2` —— 所以 exe 随便挪位置，成绩数据仍在。**与浏览器直开的那份数据互相独立**，两边可用「设置 → 导出 / 导入 JSON」互通。
