@@ -170,7 +170,9 @@ step('execute whole script (incl. boot())', () => {
     BlobStub, URLStub, FileReaderStub, undefined
   );
 });
-ok('boot() rendered dashboard metric cards', byId.get('dashStats') && byId.get('dashStats').innerHTML.indexOf('总分平均') >= 0);
+ok('boot() lands on long-scroll home and renders the cover', byId.get('scrollCoverMeta').innerHTML.indexOf('Overview · 成绩概览') >= 0);
+H.switchView('dashboard');
+ok('boot() rendered dashboard metric cards when visited', byId.get('dashStats') && byId.get('dashStats').innerHTML.indexOf('总分平均') >= 0);
 ok('boot() rendered tier card (empty state)', byId.get('dashTier').innerHTML.indexOf('还没有可用于参考的总分') >= 0);
 ok('brand bar shows six subjects', byId.get('brandSub').textContent.indexOf('语文') >= 0);
 ok('homepage link https://github.com/WWKKX2 present (topbar / footer / about)', (html.match(/https:\/\/github\.com\/WWKKX2/g) || []).length >= 3 && html.indexOf('data-ext-home') >= 0);
@@ -179,14 +181,15 @@ ok('radar and trend canvases registered data', byId.get('dashRadarCanvas').width
 console.log('\n[2] Load sample data');
 step('loadDemo() (empty data -> apply directly)', () => H.loadDemo());
 ok('7 sample exams', H.Store.state.exams.length === 7);
+ok('loadDemo() lands on long-scroll home with fused cover', byId.get('scrollCoverMeta').innerHTML.indexOf('600.3') >= 0);
 ok('avg total based on 6 complete exams', H.totalStats().count === 6);
 ok('chinese sample 7 (includes the incomplete exam)', H.subjectStats().chinese.count === 7);
 ok('physics sample 6', H.subjectStats().physics.count === 6);
-ok('tier card shows 中上 211 / 强一本', byId.get('dashTier').innerHTML.indexOf('中上 211 / 强一本') >= 0);
+ok('tier card shows 中上 211 / 强一本', (() => { H.renderView('dashboard'); return byId.get('dashTier').innerHTML.indexOf('中上 211 / 强一本') >= 0; })());
 H.flushState();   // saveState is debounced; flush here before asserting
 ok('persisted to localStorage', JSON.parse(localStorageStub.getItem('hs-grade-report-v1')).exams.length === 7);
 
-console.log('\n[3] Render all six views (all chart code runs)');
+console.log('\n[3] Render all core views (all chart code runs)');
 VIEWS.forEach(v => step('renderView(' + v + ')', () => H.switchView(v)));
 ok('records view renders by-exam cards', byId.get('recordsBody').innerHTML.indexOf('exam-card') >= 0);
 ok('by-subject view renders', (() => { H.uiState.recordsTab = 'subject'; H.renderView('records'); return byId.get('recordsBody').innerHTML.indexOf('历次成绩') >= 0; })());
@@ -232,6 +235,96 @@ step('render tiers scene', () => { H.uiState.solidScene = 'tiers'; H.renderView(
 ok('tiers scene note mentions ultramarine marker', byId.get('solidNote').textContent.indexOf('群青游标') >= 0);
 step('back to subjects scene', () => { H.uiState.solidScene = 'subjects'; H.renderView('solid'); });
 ok('subjects title restored', byId.get('solidTitle').textContent.indexOf('六科均分柱阵') >= 0);
+
+console.log('\n[3b2] Scroll report view (parallax / scroll snap / horizontal gallery)');
+step('switchView(scroll) renders long-scroll view', () => H.switchView('scroll'));
+ok('scroll cover meta: 7 exams / 6 complete / date range', (() => {
+  const h = byId.get('scrollCoverMeta').innerHTML;
+  return h.indexOf('<b>7</b>') >= 0 && h.indexOf('<b>6</b>') >= 0 && h.indexOf('2025.06.28 — 2026.04.11') >= 0;
+})());
+ok('scroll cover tier line: 中上 211 / 强一本 · 总分平均 600.3 · next gap 9.7', (() => {
+  const h = byId.get('scrollCoverMeta').innerHTML;
+  return h.indexOf('中上 211 / 强一本') >= 0 && h.indexOf('总分平均 · 样本 6 次完整考试') >= 0
+    && h.indexOf('>600.3<') >= 0 && h.indexOf('还差 9.7 分') >= 0;
+})());
+ok('scroll cover home slice: latest 640 / best subject 物理 / class 11.6 / grade 111.7', (() => {
+  const h = byId.get('scrollCoverMeta').innerHTML;
+  return h.indexOf('<b>640</b>') >= 0 && h.indexOf('最强科目') >= 0 && h.indexOf('<b class="txt">物理</b>') >= 0
+    && h.indexOf('平均 85.2 / 100') >= 0
+    && h.indexOf('<b>11.6</b>') >= 0 && h.indexOf('<b>111.7</b>') >= 0;
+})());
+ok('scroll cover CTA: input / export / charts, plus 6 subject chips + full mark', (() => {
+  const c = byId.get('scrollCta').innerHTML, s = byId.get('scrollSubjectChips').innerHTML;
+  return c.indexOf('data-go="input"') >= 0 && c.indexOf('data-report-img="1"') >= 0 && c.indexOf('data-go="charts"') >= 0
+    && (s.match(/class="chip"/g) || []).length === 7 && s.indexOf('满分 750') >= 0;
+})());
+ok('scroll glance: radar + avg list fused from dashboard', (() => {
+  const rsub = byId.get('scrollRadarSub').textContent, leg = byId.get('scrollRadarLegend').innerHTML;
+  const avg = byId.get('scrollAvgList').innerHTML, note = byId.get('scrollGlanceNote').innerHTML;
+  return rsub.indexOf('高三第一次模拟考试') >= 0 && byId.get('scrollRadarCanvas').width > 0
+    && (leg.match(/class="legend-item"/g) || []).length === 2
+    && (avg.match(/class="avg-item"/g) || []).length === 6
+    && note.indexOf('最强') >= 0 && note.indexOf('<b>物理</b>') >= 0 && note.indexOf('85.2 / 100') >= 0
+    && note.indexOf('待补强') >= 0 && note.indexOf('<b>语文</b>') >= 0;
+})());
+ok('parallax HUD stats: 600.3, tier chip, next-tier gap 9.7', (() => {
+  const h = byId.get('pxStats').innerHTML;
+  return h.indexOf('600.3') >= 0 && h.indexOf('中上 211 / 强一本') >= 0 && h.indexOf('9.7') >= 0 && h.indexOf('中游 985 / 顶尖 211') >= 0;
+})());
+ok('parallax altitude notes: past / now / future driven by real data', (() => {
+  const h = byId.get('pxNotes').innerHTML;
+  return h.indexOf('山脚 · 过去历程') >= 0 && h.indexOf('山腰 · 最近状态') >= 0 && h.indexOf('远峰 · 未来展望') >= 0
+    && h.indexOf('data-start="0.04"') >= 0 && h.indexOf('data-start="0.55"') >= 0
+    && h.indexOf('+66') >= 0 && h.indexOf('首考 <b>574</b>') >= 0 && h.indexOf('px-draw') >= 0
+    && (h.match(/class="px-sub-b"/g) || []).length === 6
+    && h.indexOf('高三第一次模拟考试') >= 0 && h.indexOf('9.7') >= 0 && h.indexOf('最高峰 顶尖 985 · 660') >= 0;
+})());
+ok('parallax notes carry scroll-linked reveal ranges for all three stages', (() => {
+  const h = byId.get('pxNotes').innerHTML;
+  return (h.match(/class="px-note /g) || []).length === 3
+    && h.indexOf('data-end="0.28"') >= 0 && h.indexOf('data-end="0.54"') >= 0 && h.indexOf('data-end="0.80"') >= 0;
+})());
+ok('scroll snap: 4 slides (latest / best / growth / next)', (() => {
+  const h = byId.get('scrollSnap').innerHTML;
+  return (h.match(/class="snap-slide/g) || []).length === 4
+    && h.indexOf('最近一次') >= 0 && h.indexOf('最高一次') >= 0 && h.indexOf('成长跨度') >= 0 && h.indexOf('下一站') >= 0
+    && !byId.get('scrollSnap').classList.contains('is-empty');
+})());
+ok('scroll snap: latest 640, growth +66, next gap 9.7', (() => {
+  const h = byId.get('scrollSnap').innerHTML;
+  return h.indexOf('640') >= 0 && h.indexOf('+66') >= 0 && h.indexOf('9.7') >= 0;
+})());
+ok('scroll snap full-screen stage: big radar canvases + trend chart + tier ladder', (() => {
+  const h = byId.get('scrollSnap').innerHTML;
+  return h.indexOf('snapRadar0Canvas') >= 0 && h.indexOf('snapRadar1Canvas') >= 0
+    && (h.match(/class="radar-big"/g) || []).length === 2
+    && (h.match(/class="legend sl-legend"/g) || []).length === 2
+    && h.indexOf('最近完整考试') >= 0 && h.indexOf('最高一次考试') >= 0 && h.indexOf('六科平均') >= 0
+    && h.indexOf('class="sl-growth-svg"') >= 0 && h.indexOf('sl-growth-line') >= 0
+    && h.indexOf('136') >= 0 && h.indexOf('90') >= 0
+    && h.indexOf('class="sl-tier-board"') >= 0 && h.indexOf('is-current') >= 0 && h.indexOf('is-next') >= 0
+    && h.indexOf('下一站 +9.7') >= 0 && h.indexOf('最高峰 · 顶尖 985 660') >= 0;
+})());
+ok('scroll snap dots: 4 buttons, first active', (() => {
+  const h = byId.get('snapDots').innerHTML;
+  return (h.match(/class="snap-dot/g) || []).length === 4 && h.indexOf('data-snap-i="3"') >= 0 && h.indexOf('snap-dot on') >= 0;
+})());
+ok('horizontal gallery: 7 exam cards + 7 detail buttons, 3/4/5… tone classes', (() => {
+  const h = byId.get('hsTrack').innerHTML;
+  return (h.match(/<article class="hs-card/g) || []).length === 7
+    && (h.match(/data-scroll-exam=/g) || []).length === 7
+    && h.indexOf('hs-card accent') >= 0 && h.indexOf('hs-card paper') >= 0;
+})());
+ok('horizontal gallery HUD total: / 07', (() => byId.get('hsTotal').textContent === '/ 07' && byId.get('hsNum').textContent === '01')());
+ok('scroll report copy stays in report language (no scroll-design jargon)', (() => {
+  const staticMarkup = html.slice(html.indexOf('id="v-scroll"'), html.indexOf('id="v-settings"')).replace(/<!--[\s\S]*?-->/g, '');
+  const generated = byId.get('scrollCoverMeta').innerHTML + byId.get('pxNotes').innerHTML + byId.get('scrollSnap').innerHTML + byId.get('hsTrack').innerHTML;
+  const banned = ['PARALLAX', 'Scroll Snap', 'Horizontal Scroll', 'Home Slice', 'Tier Ladder', 'First → Latest',
+    '视差滚动', '滚动吸附', '横向滚动', '视差读数', '三种滚动语法', '继续往下滚', '继续滚', '往下滚', '继续滚动',
+    '全屏沉浸舞台', '进入全屏回望', 'scroll → translateX', '主页速览', '横着看完', '横向画廊', '吸附舞台', '历次考试长卷', '停一屏'];
+  return banned.every(w => staticMarkup.indexOf(w) < 0 && generated.indexOf(w) < 0);
+})());
+ok('scroll view cleared when switching away without throw', () => { H.switchView('solid'); return byId.get('solidTitle').textContent.indexOf('六科均分柱阵') >= 0; });
 
 console.log('\n[3c] Report poster export (Canvas offscreen)');
 function recCtx() {
@@ -407,6 +500,33 @@ step('solid view on empty data: ghost columns only, no marker, no throw', () => 
   if (H.buildSolidScene('tiers').items.some(it => it.marker)) throw new Error('no marker without any score');
 });
 ok('solid stats fall back to placeholders', byId.get('solidStats').innerHTML.indexOf('—') >= 0);
+step('scroll view on empty data: three empty states, no throw', () => {
+  H.switchView('scroll');
+  if (byId.get('scrollSnap').classList.contains('is-empty') !== true) throw new Error('snap stage should be empty');
+  if (byId.get('snapDots').innerHTML !== '') throw new Error('empty snap should clear dots');
+  if (byId.get('scrollSnap').innerHTML.indexOf('这四页先留白') < 0) throw new Error('missing snap empty copy');
+  if (byId.get('scrollSnap').innerHTML.indexOf('滚动吸附') >= 0) throw new Error('empty snap copy leaked scroll jargon');
+  if (byId.get('hsTrack').innerHTML.indexOf('hs-empty') < 0) throw new Error('missing gallery empty copy');
+  if (!byId.get('scrollGallery').classList.contains('is-empty') || !byId.get('scrollGallery').classList.contains('is-fallback')) throw new Error('gallery should use fallback on empty');
+  if (byId.get('pxStats').innerHTML.indexOf('等待第一次完整考试') < 0) throw new Error('missing parallax empty copy');
+});
+ok('empty parallax notes: three placeholder cards, six dashed subject bars', (() => {
+  const h = byId.get('pxNotes').innerHTML;
+  return h.indexOf('山脚从这里起步') >= 0 && h.indexOf('还没有考试记录') >= 0 && h.indexOf('远峰会点亮目标层次与差额') >= 0
+    && (h.match(/class="px-sub-b na"/g) || []).length === 6
+    && h.indexOf('px-note-trend') < 0 && h.indexOf('当前 · —') >= 0;
+})());
+ok('empty scroll cover + HUD', byId.get('scrollCoverMeta').innerHTML.indexOf('等待第一次录入') >= 0
+  && byId.get('scrollCoverMeta').innerHTML.indexOf('暂无定位') >= 0
+  && byId.get('scrollCta').innerHTML.indexOf('data-go="demo"') >= 0
+  && byId.get('hsTotal').textContent === '/ 00');
+ok('empty scroll glance: radar sub / 6 avg placeholders / note / strongest hint', (() => {
+  const avg = byId.get('scrollAvgList').innerHTML;
+  return byId.get('scrollRadarSub').textContent.indexOf('暂无完整考试') >= 0
+    && (avg.match(/class="avg-item"/g) || []).length === 6 && avg.indexOf('—') >= 0
+    && byId.get('scrollGlanceNote').innerHTML.indexOf('还没有单科成绩') >= 0;
+})());
+step('scroll view back to dashboard after empty-state check', () => H.switchView('dashboard'));
 step('report poster on empty data: placeholders, no throw', () => {
   const emptyPoster = { width: 0, height: 0, getContext() { rctx = recCtx(); return rctx; } };
   H.renderReportPoster(emptyPoster, 'light');

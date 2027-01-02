@@ -132,7 +132,7 @@
 ```
 ┌─────────────────────────────────────────────────────┐
 │  UI 层  (views.js 内联于 HTML)                       │
-│  概览 / 录入 / 成绩 / 图表 / 统计 / 立体 / 设置       │
+│  长卷（默认主页）/ 概览 / 录入 / 成绩 / 图表 / 统计 / 立体 / 设置 │
 └───────────────┬─────────────────────────────────────┘
                 │ 只读派生数据 + 派发 action
 ┌───────────────▼─────────────────────────────────────┐
@@ -163,16 +163,17 @@
 └─────────────────────────────────────────────────────┘
 ```
 
-### 2.1 七个视图职责
+### 2.1 八个视图职责
 
 | 视图 | 内容 |
 |---|---|
-| **概览** | 院校层次参考大卡（含区间色带 + 分位标记）、四张指标卡（总分平均 / 最近完整总分 / 考试次数 / 完整考试数）、六科平均横向条形；右上角提供「导出报告图片」入口（§3.5） |
+| **概览** | 完整数据概览（第二视图）：报告封面（超大总分平均 + 最近完整考试）、五张 3D 指标卡、院校层次参考（区间色带 + 分位游标）、雷达图、单科平均条形、趋势折线、最近考试速览；hero 右上角提供「导出报告图片」入口（§3.5）。应用默认落在「长卷」主页，核心概览已克制地融合进卷首与 03 六科速览 |
 | **录入** | 考试信息表单（名称/日期/感觉/班排/年排）+ 六科分数输入，实时显示"已录 N/6 科"与总分（未满六科明确提示"本次不计入总分统计"）；支持编辑与删除 |
 | **成绩** | 双 Tab：**按考试**（卡片列出每次考试六科明细、总分或"未录满"标记）／**按科目**（选一科，列出历次成绩、得分率、与平均差） |
 | **图表** | 雷达图卡（数据源可切换 + 平均值对照开关 + 六科图例）／折线趋势卡（科目 chip 筛选 + 纵轴原始分/得分率切换 + 悬停查看当次全部科目） |
 | **统计** | 单科平均表（含样本数，标注"含不完整考试的已录科目"）、总分平均表（仅完整考试）、院校层次参考与计算说明 |
 | **立体** | 3D 数据沙盘（§3.4）：四张读数卡（六科平均得分率 / 最强 / 最弱 / 总分平均·层次参考）+ 三场景切换 `subjects` 六科均分柱阵 / `exams` 总分塔阵 / `tiers` 层次阶梯；拖动环绕、悬停 / 点按读数、双击或「复位视角」回默认机位 |
+| **长卷（默认主页）** | 成绩长卷（§3.6）：卷首即成绩主页——总分平均 / 最近完整 / 最强科目 / 平均班排年排 + 六科 chips + 录入·导出·图表入口，右栏「Overview · 成绩概览」成绩卡；全局阅读进度线；01 成长山景（四层纸面山脊 + 太阳 / 云 / 鸟 + 数据块 + 随滚动展开的三张海拔便笺：山脚过去历程 / 山腰最近状态 / 远峰未来目标）；02 成绩回望（全屏舞台 + 顶部群青进度线 + 最近一次 / 最高一次 / 成长跨度 / 下一站四页 + 两页 560 大雷达 + 成长大曲线 + 七档层次阶梯 + 右侧圆点）；03 六科分析（六科雷达 + 单科平均条形 + 最强 / 待补强注脚）；04 历次考试（每场考试一张卡，横向长卷，可点详情进入成绩视图）；移动端 / reduced-motion / 空数据自动降级；界面可见文案统一为成绩报告语汇，不出现滚动实现术语 |
 | **设置** | 选科设置（改选科弹窗提示影响）、满分自定义、院校层次区间编辑器（增删改 + 一键恢复默认）、数据管理（导出/导入/清空、导出报告图片） |
 
 ### 2.2 选科修改的影响提示
@@ -257,6 +258,22 @@ Canvas 按 `devicePixelRatio` 缩放，保证 Retina 屏不糊；`ResizeObserver
 - **空数据降级**：封面「暂无」+ 说明、层次卡「暂无总分」、雷达「暂无成绩数据」、单科行 `—` / 暂无成绩、走势空态文案，全程不抛异常。
 - **测试桩兼容**：`toDataURL` / `toBlob` 缺失时已有守卫；动态模态元素只用 `document.getElementById` / `querySelectorAll`（不写成 `$('…')`，以满足 unit-check 的 id 静态存在核对）。
 
+### 3.6 滚动长卷 · 默认主页（§11.7，`data-view="scroll"`）
+
+应用默认落地页（`currentView='scroll'`、boot / 导入 / 载入示例 / 清空后均回到长卷；未知视图 fallback 也回长卷；导航顺序「长卷 / 概览 / 录入 / 成绩 / 图表 / 统计 / 立体 / 设置」）。在既有应用内把滚动叙事升级为成绩主页，不改造成独立页面，全部沿用 INK & ULTRAMARINE 令牌（暖纸白 `#E7E2D4` 天空 / 群青太阳 `#2742F5`；深色天空 `#0B0C12`、太阳提亮 `#8B9BFF`），彻底避开装饰渐变与毛玻璃。数据全部来自 `scrollModel()`（`sortedExams / examTotal / matchTier / nextTier / totalStats / uiState.tierBasis`），并复用概览的 `subjectStats / rankStats / bestSubject / radarSetFromExam / radarSetFromAvg / buildRadarData / renderAvgList / setChart`；无数据时卷首、速览与三块叙事各自给空态，不抛异常。
+
+- **卷首 · 成绩主页**：两栏 grid（`minmax(0,1.06fr) minmax(360px,.94fr)`，≤900px 单列），标题固定两行「把成绩，/ 铺成一条长卷。」避免孤字。左栏：eyebrow、标题、导语、主操作 `#scrollCta`（`＋ 录入考试成绩` / `导出报告图片` / 有数据「查看图表」、无数据「载入示例数据」）、六科 chips + 满分（`#scrollSubjectChips`）、四个章节胶囊（01 山景 · 成长轨迹 / 02 回望 · 成绩节点 / 03 六科 · 均衡分析 / 04 历程 · 每次考试）。右栏 `#scrollCoverMeta` 渲成一张 `.scm-card` 成绩卡：左上基准标签（`总分平均 · 样本 N 次完整考试` 或 `最近完整总分`）、右上「Overview · 成绩概览」标签、超大总分 `600.3 / 750`、层次 chip + 距下一档差额；2×2 数据格「最近完整（640）/ 最强科目（物理 85.2/100）/ 平均班排（11.6，记录 7 次 · 最好第 5 名）/ 平均年排（111.7，记录 7 次 · 最好第 61 名）」；底部发丝线一行「共记录 7 次 · 六科齐全 6 次」+ 日期跨度。空数据时大数字为弱化 `is-empty` 占位、四格与底部照常撑起结构（`暂无定位 / 尚未填写排名 / 等待第一次录入`）。
+- **全局阅读进度**：顶栏底部 2px `#readBar`，`transform:scaleX(scrollY / (docH - vh))`，所有视图通用，单一 rAF 内更新。
+- **章节渐显**：`html.scroll-fx .scroll-reveal` 初始 `opacity:0; translateY(26px)`，IntersectionObserver 入场加 `.in`；`prefers-reduced-motion` 强制可见。
+- **01 视差滚动 · 山景成绩史**：`#pxSec` 高 `300svh`（≤760px `260svh`），`#pxPin` `position:sticky; top:var(--pin-top)`、高 `calc(100svh - var(--pin-top))`、`overflow:clip`。四层 inline SVG 山脊等 `[data-k]` 层系数 `64 / 128 / 212 / 300`（≤760px ×0.55），进度 `pp=(y-(pxTop-pinTop))/pxScroll`，`e2=(pp-0.5)*2`，位移 `ty=-e2*k`；后山三层层峦整体抬高（SVG viewBox 1000）：`px-far` 主脊峰值 `282 → 150`、`px-mid` `366 → 216`（装饰发丝线同步抬高）、`px-near` `440 → 300`（发丝线同步抬高），前景 `.px-front` 维持原高，视差尾段仍能透出远 / 中 / 近山层次，画面更饱满；雾带 `k=24, x=150`、飞鸟 `k=14, x=190`、太阳 `30/74`、标题 `22` 同步平移，滚到 50% 回中、滚回 0 可逆。HUD 与滚动提示已隐藏（`display:none`）；`#pxStats` 在 `#pxTitle` 内流式排布，主要落在浅色天空与低对比远山区域，保证可读性。太阳在桌面右上（`right:3% / top:18% / clamp(124px,12.5vw,180px)`）；`@media (max-width:1180px) and (min-width:901px)` 单独排版（标题 46%、便笺 290px、山腰 `left:42% / top:56%`、远峰 `right:20px / top:11%`、太阳 `right:22px / top:56% / 130px`），1024×768 / 1150×800 / 901×700 均无便笺—标题—太阳—HUD 重叠或裁切。≤760px 太阳下移到 44% 山脊后、隐藏云带与太阳轨道线；便笺自下而上铺开时太阳随 `pp`（0.02→0.14）沉入山后（`opacity→0`），手机便笺底色提高到 `.95` 保证可读。
+- **01 海拔便笺（随滚动展开的成绩叙事）**：`#pxNotes` 内三张 `.px-note` 由 `pxNotesHtml(m)` 生成，`data-start / data-end` 分别为 `0.04–0.28`、`0.29–0.54`、`0.55–0.80`；`scrollUpdate` 以 `cp=clamp((pp-start)/(end-start))` 设置 `opacity=cp*2.4`、`translate3d(0,(1-easeOutCubic(cp))*pxRise)`（`pxRise` = 桌面 28 / 901–1180px 20 / ≤900px 10，避免底部便笺入场时被 `overflow:clip` 裁到）、顶部 2px 进度线 `--cp`、焦点描边 `.on`（当前阶段 `pp<0.29→0 / <0.55→1 / 其余→2` 且 `cp>0.45`）与折线 `stroke-dashoffset`（`pathLength=1`）。① `.px-note-past`（左下 / 山脚 · 过去历程）：`+66 分`、`首考 574 → 最近 640`、`pxNoteTrendSvg` 全部完整考试总分折线（面积淡影 + 点 + 终点太阳色点，空数据不画折线）+ 首末日期 / 完整考试次数；② `.px-note-now`（`left:47% / top:43%` / 山腰 · 最近状态）：`640 / 750`、层次 chip、考试名与日期、`pxSubjectBarsHtml` 六科数据色柱状（缺科画虚线柱 `.na`）；③ `.px-note-goal`（右上偏中 / 远峰 · 未来展望）：群青大数字 `9.7 分 · 距下一档`、下一档（610 分）与最高峰、`600.3 → 610` 群青进度条（无下一档显示「顶峰」，空数据三卡均有占位文案）。移动端改为底部纵向堆叠；1024px 截图浅色三卡 + 太阳 + 标题互不重叠。
+- **02 成绩回望 · 全屏沉浸舞台**：`#snapAnchor` 章节头（eyebrow「02 · HIGHLIGHTS · 成绩回望」、大数字 `02` + 发丝尾线 + 按钮「展开四页回望 ↓」）+ 全出血 `.snap-shell`（`width:calc(100vw - var(--sbw))`、`margin-left:calc(50% - 50% + var(--sbw)/2)`、无圆角、上下发丝线、顶部 2px 群青进度线 `::before` 在 `.is-live` 时 `scaleX 0→1`）+ 内层 `#scrollSnap`（`scroll-snap-type:y mandatory`、`scroll-snap-stop:always`、高度 `calc(100svh - var(--pin-top))`、隐藏滚动条）+ 右侧 `#snapDots` 圆点。每页 `.sl-inner` 最大宽 1320、两列 `.sl-mid.has-visual`（`0.84fr / 1.16fr`）。完整成绩≥1 时固定 4 页：① `最近一次`（深色 `.sl-dark`：640 + 日期 + 层次 + 六科 chips + `#snapRadar0Canvas` 大雷达）；② `最高一次`（米纸 `.sl-paper`：640、较平均 +39.7、层次、班排 / 年排 + `#snapRadar1Canvas` 大雷达）；③ `成长跨度`（群青 `.sl-accent`：+66 分、`scrollGrowthSvg` 640×340 平滑面积曲线 + 数据点 / 数值 / 日期，切页时 `.sl-growth-line` `slDraw` 重播 + 三格 完整 6 次 / 最高 640 / 最低 562）；④ `下一站`（深色：`9.7 分`、层次进度条、`scrollTierLadderHtml` 七档层次阶梯面板（最高峰 顶尖 985 660、当前行 `is-current` 中上 211 600.3、下一档 `is-next` 中游 985 +9.7）+ `去录入下一次` / `查看历次考试 ↓`；页脚翻页提示分别为「下一页 · 最高一次 / 成长跨度 / 下一站 ↓」与「接下来 · 历次考试 ↓」）。`scrollSnapRadarSets(m, i)` 生成两套数据（当前完整考试 + 六科平均），大雷达由 `scrollLegendHtml` 输出短图例「最近完整考试 / 最高一次考试 · 六科平均」（移动端单行）；`drawRadar` 的 `opts.big` 放大点 / 线 / 轴名，桌面每轴两行 `raw · pct`、手机 `compact` 只显示 `pct`，`chartHeight` 对 `.radar-big` 返回 `clamp(w,240,560)`；`palette(c)` 支持 `opts.tone = dark / paper` 固定斜杠色与群青色。`scrollSnapActivate(i)` 切换 `.is-active`、圆点 `.on` / `aria-selected`，并调用 `setChart('snapRadar'+i+'Canvas', 'radar', …, {tone, big:true})` 重播雷达生长；`#snapShell` 的 IntersectionObserver（threshold 0.12）加 `.is-live` 并激活当前页；圆点点击 `scrollSnapGo(i)` 平滑滚到 `i * clientHeight`，`scroll` 监听同步页码。无完整成绩时 `.snap-stage.is-empty` 展示空态与录入 / 示例按钮。
+- **03 六科分析**：`#glanceAnchor` 章节头（eyebrow「03 · SUBJECTS · 六科分析」、大数字 `03`）+ `#scrollGlance` 双栏 grid（`1.06fr / .94fr`，≤900px 单列）。左卡复用概览雷达：`setChart('scrollRadarCanvas','radar', buildRadarData(...))`，主数据集为最近一次完整考试（群青实线），对照为六科平均（灰虚线，含不完整考试已录科目），副标题 `#scrollRadarSub` 显示最近完整考试名 / 半径 = 得分率，图例 `#scrollRadarLegend` 两项；右卡复用 `renderAvgList($('scrollAvgList'))` 六科平均条 + 注脚 `#scrollGlanceNote` 标出「最强 / 待补强」科目与平均分，并注明缺考不补 0。图表注册进 `CHART_REG`，随主题重绘、`ResizeObserver` 适配；空数据雷达副标题「暂无完整考试，显示六科平均」、六条占位 `—` + 提示文案。
+- **04 历次考试**：`#hsAnchor` 章节头（eyebrow「04 · ARCHIVE · 历次考试」、大数字 `04`）+ `#scrollGallery.hscroll`，HUD 顶部 `Score Archive · 历次考试` / `按时间先后排列`，宽度 `calc(100vw - var(--sbw))`、`margin-left:calc(50% - 50% + var(--sbw)/2)` 做全宽出血且不引发横向滚动条；桌面 `#hsPin` sticky、`#hsTrack` 为 `width:max-content` flex 行。`scrollMeasure()` 以 `hs.style.height='auto'` 实测 `hsMax = track.scrollWidth - clientWidth`，再把画廊高度设为 `pinH + hsMax`，`scrollUpdate` 将进度 `g` 映射为 `translate3d(-g*hsMax)`，同步底部 `#hsBar` 与 `#hsNum`。每场考试一张卡（按时间升序；tone：最后一张 `accent`、`i%3===1` `paper`、其余 `ink`），含编号 / 日期 / 总分 / 层次 / 六科细条 / 备注 / `data-scroll-exam` 详情按钮；点击详情调 `scrollOpenExam(id)` 切到成绩视图、记录 Tab、展开对应 `[data-exam-card]` 并滚到居中。
+- **降级矩阵**：`winW <= 760 || fxReduced() || 无考试` → `.hscroll.is-fallback`（`height:auto`、sticky 取消、`#hsTrack` 改 `overflow-x:auto` + `scroll-snap-type:x mandatory` + 卡片 `scroll-snap-align:center`，HUD 仅留编号 / 总数）。空数据再叠加 `.is-empty` 显示 `.hs-empty`；视差三张便笺均给占位（`山脚从这里起步` / `还没有考试记录` / `远峰会点亮目标层次与差额`、6 根虚线柱、`当前 · —`），吸附 `.snap-stage.is-empty` 显示「吸附舞台先留白」。reduced-motion：无 `html.scroll-fx`、`#pxSec` 高 auto、`#pxPin` 改 relative、便笺与吸附文案强制可见、折线 `stroke-dashoffset:0`；手机端降级时 `.px-pin` 高 920px 以容纳纵向三卡并隐藏太阳。
+- **锚点跳转**：`scrollDocTop(el)` 沿 `offsetParent` 累加 `offsetTop`，`scrollJumpTo(id)` 用 `scrollDocTop(el) - scrollPinTop() - 14`（`pxSec` 不留白）——不能用 `getBoundingClientRect()`，否则 `.scroll-reveal` 入场前 `translateY(26px)` 会让落点偏移 26px 压到顶栏下。`glanceAnchor` 同样适用。
+- **工程实现**：`SCROLL_FX` 缓存 `pinTop / pxTop / pxScroll / pxLayers / pxNotes / snapEl / snapSlides / snapDots / snapIdx / snapRadar / hsTop / hsMax / hsFallback / docH`；`scrollPinTop()` = `.topbar.offsetHeight + (data-mac ? 38 : 0)`；`scrollMeasure()` 同时写 CSS 变量 `--pin-top` 与 `--sbw`（`innerWidth - clientWidth`），并收集便笺（`el/start/end/draws`）与吸附页 / 圆点；`scrollInit()` 挂 passive `scroll` / `resize` / `load`、`fonts.ready`、`ResizeObserver(#hsTrack)`、`#snapShell` IntersectionObserver，并对 DOM 桩做空值设防；`renderScrollView()` 顺序调用 `renderScrollCover → renderScrollParallax → renderScrollSnap → renderScrollGlance → 画廊` 并重置 `snapIdx=-1`；`renderScrollParallax` 无论有无数据都写入三张便笺；`switchView()` 末尾与 `renderScrollView()` 调用 `scrollMeasure(); requestScrollFx()`，`boot()` 在 `switchView('scroll')` 前调用 `scrollInit()`。`scrollUpdate()` 的吸附段去掉 `stage.clientHeight` 门槛（`sh = stage.clientHeight || 1`），确保首次进入即可激活。
+
 ---
 
 ## 4. 界面设计规范（INK & ULTRAMARINE · 2026-12-31 重设计）
@@ -301,10 +318,11 @@ Canvas 按 `devicePixelRatio` 缩放，保证 Retina 屏不糊；`ResizeObserver
 | Toast | 底部上滑 + 淡出，自动 2.7s 消失 |
 | 图表 | 雷达生长 / 折线渐进描线 / 数据点错峰弹出 / 悬停光环 |
 | 立体沙盘 | 形体错峰生长（easeOutCubic）；悬停群青描边；拖动环绕 / 复位过渡按需 rAF，收敛即停；无 rgb 渐变 |
+| 滚动长卷 | 顶部 2px 阅读进度线；卷首成绩卡与六科速览雷达 / 条形直接复用概览渲染；视差山脊 64/128/212/300px 反向位移（移动 ×0.55，50% 回中），三张海拔便笺按滚动进度错峰上浮、群青顶线铺开、过去折线逐段描出、太阳在手机端随便笺升起沉入山后；全屏吸附舞台顶部 2px 群青线进入时铺满，四页切页时文案 / 图表错峰入场（`transition-delay` 0.04–0.24s）、成长曲线 `slDraw` 描线、大雷达与微缩折线重播生长、层次阶梯当前 / 下一档高亮；横向画廊 `translateX` 随垂直行程 1:1 换算、进度线同步；章节 `scroll-reveal` 上移 26px 渐显；全部由单一 rAF 驱动，reduced-motion 关闭位移并降级 |
 
 ### 4.4 响应式
 
-- 断点：`<= 900px` 单列布局、导航降级为可横向滚动的胶囊条；`<= 560px` 缩小内边距与字号、图表高度下调；`<= 520px` 立体沙盘收紧画布边距（`padX 12`）并缩小标签字号。
+- 断点：`<= 900px` 单列布局、导航降级为可横向滚动的胶囊条，视差三张便笺改为底部三列并排（`left/right/top` 复位），≤760px 再改纵向堆叠；`901–1180px` 视差单独一套排版（见 §3.6）；`<= 760px` 横向画廊降级原生横滑、隐藏云带和太阳轨道线、太阳移到山脊后并随便笺升起淡出（reduced-motion 下隐藏太阳、`#pxPin` 加高到 920px 容纳三卡）；吸附舞台两页大雷达 `compact` 模式只在轴标签第二行显示得分率，图例单行；`<= 560px` 缩小内边距与字号、图表高度下调；`<= 520px` 立体沙盘收紧画布边距（`padX 12`）并缩小标签字号。
 - 网格：桌面 `repeat(auto-fit, minmax(220px, 1fr))`，天然自适应。
 - 深色模式：跟随系统 `prefers-color-scheme`，并支持手动切换（存 `config.theme`）；图表颜色从 CSS 变量实时读取，随主题重绘。
 
@@ -319,6 +337,7 @@ Canvas 按 `devicePixelRatio` 缩放，保证 Retina 屏不糊；`ResizeObserver
 | 图表库 | **自研 Canvas 引擎**（约 300 行） | 需求要求"不依赖外部服务器"，而 CDN 图表库离线不可用、本地引入又破坏单文件分发。自研可获得与 Apple 风格一致的缓动与弹跳动画控制权，且体积仅几 KB |
 | 3D 沙盘 | **自研 Canvas 2D 轻透视投影**（§3.4，约 350 行） | 引 WebGL/Three.js 会破坏"单文件零依赖、`file://` 直开、无构建"约束；数据形体均为低面数长方体，2D 透视 + 背面剔除 + 画家排序足以表现，且分面明暗可精确控制成"平涂哑光 + 发丝线"，与 §6 自研 2D 图表同源 |
 | 报告图片导出 | **自研 Canvas 离屏海报**（§3.5，约 430 行） | 不截 DOM（不引 html2canvas / 不吃弹窗遮罩与跨浏览器阴影字体差异），直接用同一统计内核排版成 2x 高清 PNG；与图表引擎同源、零依赖、`file://` 下可用 |
+| 滚动长卷 | **原生 CSS sticky + scroll-snap + 单 rAF 滚动引擎**（§3.6，零依赖） | 用浏览器原生滚动模型而不是 wheel 劫持：视差层只做 `translate3d`、吸附交给 `scroll-snap`、横向画廊把垂直行程换算成 `translateX`；移动端 / reduced-motion 退回原生横滑，保证零依赖、可访问与性能 |
 | 桌面分发（可选） | **Go 静态二进制 + `//go:embed` + go-webview2**（`pack/`，窗口写法沿用 WKX2's MBTI） | 用户想要"像 App 一样双击即用"的独立窗口：单个 exe 内嵌 `index.html`，不依赖浏览器；WebView2 为系统组件（Win10 1803+ 自带），不额外分发运行时；窗口行为走 Win32 子类化 + 页面注入仿 macOS 标题栏，配色随 INK & ULTRAMARINE 主题 |
 
 > 若日后希望换成 ECharts：`charts.js` 中的 `drawRadar` / `drawLines` 是仅有的两个绘制入口，替换这两个函数即可，其余统计与 UI 逻辑不受影响。
@@ -329,14 +348,15 @@ Canvas 按 `devicePixelRatio` 缩放，保证 Retina 屏不糊；`ResizeObserver
 
 | 文件 | 说明 |
 |---|---|
-| `index.html` | **主程序**。HTML + CSS + JS 全内联，约 4869 行 / 223 KB，双击即用 |
+| `index.html` | **主程序**。HTML + CSS + JS 全内联，6,699 行 / 330.8 KB（338,739 字节），双击即用 |
 | `docs/DESIGN.md` | 本文档 |
 | `data/sample-data.json` | 7 次考试的演示数据，含 1 次不完整考试，可在「设置 → 导入 JSON」中载入体验（也可用「载入示例数据」按钮） |
-| `test/unit-check.js` | 可选。`node test/unit-check.js` → 语法校验 + 统计内核 54 项断言 + DOM id 交叉核对 + 示例数据校验 |
-| `test/smoke-test.js` | 可选。`node test/smoke-test.js` → 用轻量 DOM 桩把整个应用跑起来，走完录入/编辑/删除/选科/导入/导出/清空全流程，并含 [3b] 立体视图三场景断言、[3c] 报告海报离屏排版断言、作者主页链接与主题切换降级断言 |
+| `test/unit-check.js` | 可选。`node test/unit-check.js` → 语法校验 + 统计内核 / DOM id（86 个引用 id）交叉核对 + 示例数据校验，共 57 项 |
+| `test/smoke-test.js` | 可选。`node test/smoke-test.js` → 用轻量 DOM 桩把整个应用跑起来，走完录入/编辑/删除/选科/导入/导出/清空全流程，并含 [3b] 立体视图三场景断言、[3b2] 长卷视图断言（卷首 / 视差三便笺 / 吸附大雷达 + 成长曲线 + 层次阶梯 / 7 张横向卡 / 空态，共 138 项断言）、[3c] 报告海报离屏排版断言、作者主页链接与主题切换降级断言 |
 | `docs/solid-preview-light.png` / `docs/solid-preview-dark.png` | 立体数据沙盘深浅两版预览截图（无头 Chromium 实测） |
+| `docs/scroll-preview-light.png` / `docs/scroll-preview-dark.png` | 长卷主页预览截图：浅色成长山景三便笺（P94）/ 深色成绩回望舞台大雷达第 1 页（无头 Chromium 实测） |
 | `docs/report-preview-light.png` / `docs/report-preview-dark.png` | 成绩报告海报深浅两版实际输出（2160×2920 PNG，由页面导出功能生成） |
-| `GradeReport.exe` | Windows 单文件桌面版（约 7.7 MB），内嵌 `index.html`，双击即用 |
+| `GradeReport.exe` | Windows 单文件桌面版（约 7.4 MB，7,726,592 字节），内嵌 `index.html`，双击即用 |
 | `build.bat` | 一键构建脚本：同步 `index.html → pack\dist\` → go-winres 生成资源 → `go build` 出 `GradeReport.exe` |
 | `pack/` | Go 桌面外壳源码（`main.go` / `titlebar.go` / `titlebar_inject.js` / `go.mod` / `go.sum` / `winres/`；`dist/` 为构建时同步产物，已 gitignore） |
 
@@ -367,7 +387,8 @@ Canvas 按 `devicePixelRatio` 缩放，保证 Retina 屏不糊；`ResizeObserver
 6. 「**图表**」切换雷达图数据源（最近完整考试 / 指定考试 / 六科平均，可叠加平均对照）与折线图科目筛选、纵轴口径（原始分 / 得分率）。
 7. 「**统计**」核对单科平均、总分平均的样本数，并阅读统计口径说明。
 8. 「**立体**」看 3D 数据沙盘：切换六科柱阵 / 总分塔阵 / 层次阶梯，拖动环绕，悬停或点按读明细，双击或「复位视角」回到默认机位。
-9. 换电脑或清浏览器缓存前，务必到「设置 → 导出备份 JSON」把数据存成文件。
+9. 「**长卷**」（默认主页）从上往下滚：卷首就是成绩主页（总分平均、最近完整、最强科目、班排年排、六科 chips 与录入 / 导出 / 图表入口），接着四层视差山脊与总分海拔读数，再一页一页停过「最近 / 最高 / 成长 / 下一站」四张吸附页（右侧圆点可直达），然后是六科雷达 + 单科平均速览，最后随页面滚动横向看完每场考试；点任意卡片「成绩详情 ↗」会跳到成绩视图并展开那场考试。手机端横向画廊自动改用原生横滑。
+10. 换电脑或清浏览器缓存前，务必到「设置 → 导出备份 JSON」把数据存成文件。
 
 > 数据存在浏览器 `localStorage`（键名 `hs-grade-report-v1`）。同一台电脑、同一个浏览器、同一个文件路径下打开，数据就还在。
 > 若用隐私模式打开或浏览器禁用了本地存储，页面顶部会出现橙色警告条——此时数据只在内存里，请立即导出备份。
@@ -398,22 +419,25 @@ Canvas 按 `devicePixelRatio` 缩放，保证 Retina 屏不糊；`ResizeObserver
 | 18 | 浏览器不支持 `canvas.toBlob` 或下载被拦 | 退回 `toDataURL` 下载；仍失败 toast 提示「可尝试右键预览图另存」 | `downloadReportImage` / `saveReportBlob` |
 | 19 | 主题切换：解算结果不变 / 不支持 View Transitions 或 `@property` / reduced-motion | 结果不变（如 跟随系统[浅]→浅色）只更新按钮提示不做动画；不支持的浏览器退回 580ms 全页颜色过渡（`html.theme-fading`，640ms 后移除）；reduced-motion 直接切换 | `cycleTheme` / `themeResolved` |
 | 20 | exe 内点击作者主页链接 / 浏览器直开 | exe 宿主（`data-mac="1"`）拦截默认跳转，交 Go `openExternal` 用系统默认浏览器打开（仅 http/https）；浏览器按普通 `target="_blank"` 新标签打开 | `bindEvents` / `pack/titlebar.go` `openExternal` |
+| 21 | 长卷无任何成绩 / 仅有不完整考试 | 卷首右栏 `.scm-big.is-empty` 弱化占位 + 四格占位（暂无定位 / 尚未填写排名 / 等待第一次录入）、CTA 改「载入示例数据」；03 六科速览雷达副标题「暂无完整考试，显示六科平均」+ 6 条 `—` + 注脚提示；视差数据 `— / 满分` + 「暂无定位」、三张便笺占位（山脚从这里起步 / 还没有考试记录 / 远峰会点亮目标层次与差额，6 根虚线柱，`当前 · —`，无折线）、吸附舞台 `.is-empty` 空态「吸附舞台先留白」+ 无圆点、横向画廊 `.hs-empty` + `.is-fallback`，0 张卡；不抛异常，横向溢出 0 | `renderScrollCover` / `renderScrollGlance` / `renderScrollParallax` / `pxNotesHtml` / `renderScrollSnap` / `scrollGalleryHtml` / `renderScrollView` |
+| 22 | 长卷在 `≤760px` / `prefers-reduced-motion` | 横向画廊 `is-fallback`：`height:auto`、sticky 取消、轨道 `overflow-x:auto` + `scroll-snap-type:x mandatory`；卷首与六科速览单列堆叠；视差便笺 ≤900 三列、≤760 纵向堆叠，太阳在移动端随便笺升起沉入山后（`opacity→0`），便笺底色 `.95`；reduced-motion 下视差区 `height:auto`、`#pxPin` 改 relative、无层位移、无 `scroll-fx`，三张便笺 / 折线 / 吸附文案强制可见，手机端 `#pxPin` 高 920px 并隐藏太阳；大雷达 `compact` 标签不裁切 | `scrollUpdate` / `scrollMeasure` / CSS 媒体查询 |
+| 23 | 长卷章节链接 / 吸附页 CTA / 卷首胶囊跳转 | 目标顶边落在 `scrollPinTop() + 14px`（`pxSec` 不留白）；按 `offsetParent` 的 `offsetTop` 链计算，不受 `.scroll-reveal` 26px 入场位移影响 | `scrollDocTop` / `scrollJumpTo` |
 
 ---
 
 ## 9. 验证记录（都是真跑出来的，不是"看起来没问题"）
 
-**A. `node test/unit-check.js` — 54 项全部通过 ✅**
+**A. `node test/unit-check.js` — 57 项全部通过 ✅**（2027-01-02 实测）
 
-- 内联脚本 156191 字符可被解析（无语法错误）；
+- 内联脚本 205336 字符可被解析（无语法错误）；
 - 统计内核断言：六科顺序、不完整考试总分恒为 `null`、总分平均样本数 6/7、单科样本数 7/6（语文含缺考那次的分数、物理不含）、平均分 600.33 与 111.14 等精确值、`0 分 ≠ 未录入`（0 分计入平均且仍算完整）、切换首选科目后完整性重算为 0 次；
 - 层次映射边界：750/660/659.9/630/610/580/532/484/483.9 逐点核对，以及"区间有缝隙""区间有重叠""低于全部区间"三种畸形配置；
-- DOM 交叉核对：脚本引用的 64 个 id 全部存在、HTML 内无重复 id、4 组表单 `wrap-*`/`hint-*` 成对存在；
+- DOM 交叉核对：脚本引用的 86 个 id 全部存在、HTML 内无重复 id、4 组表单 `wrap-*`/`hint-*` 成对存在；
 - 示例数据校验：7 次考试、恰含 1 次不完整、导入后总分平均 600.33、归属「中上 211 / 强一本」。
 
-**B. `node test/smoke-test.js` — 全部通过 ✅（用轻量 DOM 桩把整个应用真跑起来）**
+**B. `node test/smoke-test.js` — 138 项断言全部通过 ✅（用轻量 DOM 桩把整个应用真跑起来）**
 
-覆盖：`boot()` 首屏渲染 → 载入示例数据 → 七个视图逐个渲染（Canvas 绘制代码真实执行，雷达图三种数据源都跑过）→ **[3b] 立体视图**：`switchView('solid')` 读数卡 + 画布 + 图例、`subjects` 6 柱且柱高 ∝ 平均得分率（数学精确比值）、地面标签按 3+1+2 顺序、`exams` 7 塔含恰 1 个未录满虚线盒、640 分塔高精确比值、塔色 = 匹配层次色、`tiers` 7 台阶 + 1 群青游标（引线落点 `stemY` = 第 4 级台阶顶面且游标悬于全部台阶之上）、三场景 `tipRows` 文案、场景切换标题 / 说明更新 → **[3c] 报告海报导出**：记录型 2D 上下文调用 `renderReportPoster(light)`，断言画布 2160×2920、文本含「成绩报告」/ 离线声明 / `600.3` / `640` / 「中上 211 / 强一本」及差额文案、六科名、雷达 / 单科 / 走势标题、页脚免责声明；`dark` 再绘不抛错；`openReportExport()` 在桩 Canvas 上建预览弹窗（含 `reportPreviewImg` 与浅/深切换按钮）、`setReportPreviewTheme(dark/light)` 重绘、`downloadReportImage()` 在缺 `toBlob` 时走 `toDataURL` 回退不抛错 → 录入不完整考试（不计总分但计入单科）→ 录入完整考试（总分 663、归入顶尖 985）→ 名称/超满分拦截 → 编辑回填与保存 → 删除确认 → 选科切换（改为史政地后完整考试变 0，切回后恢复，且旧科目数据未被删除）→ 导入 JSON → 导出 → 主题循环 → 落盘与重新载入 → 清空 → 清空后立体视图空数据降级（全虚线空位、塔阵空、无游标、读数卡 `—`，不抛异常）→ 清空后报告海报空数据降级（封面「暂无」、雷达「暂无成绩数据」、走势空态，不抛异常）→ 作者主页链接 `https://github.com/WWKKX2` 在 HTML 中出现 ≥3 处且含 `data-ext-home`；`themeResolved()` 对 light/dark/auto 映射正确；无 View Transitions 时 `cycleTheme()`（浅色 → 深色）给 `html` 挂上 `theme-fading` 并立即应用深色主题。
+覆盖：`boot()` 首屏落在长卷主页（卷首卡片渲染）→ 访问概览渲染指标卡 → 载入示例数据后卷首融合内容（600.3）→ 八个视图逐个渲染（Core 六视图 + 立体 + 长卷；Canvas 绘制代码真实执行，雷达图三种数据源都跑过）→ **[3b] 立体视图**：`switchView('solid')` 读数卡 + 画布 + 图例、`subjects` 6 柱且柱高 ∝ 平均得分率（数学精确比值）、地面标签按 3+1+2 顺序、`exams` 7 塔含恰 1 个未录满虚线盒、640 分塔高精确比值、塔色 = 匹配层次色、`tiers` 7 台阶 + 1 群青游标（引线落点 `stemY` = 第 4 级台阶顶面且游标悬于全部台阶之上）、三场景 `tipRows` 文案、场景切换标题 / 说明更新 → **[3b2] 长卷视图**：卷首 7 次 / 6 次完整 / 时间跨度 / 中上 211 / 总分平均 600.3 / 距下一档 9.7、Home 标签、最近完整 640 / 最强科目 物理 / 班排 11.6 / 年排 111.7、CTA 三按钮 + 7 个 chips（含满分 750）；03 六科速览雷达副标题 + 画布分配像素 + 2 项图例 + 6 条单科平均 + 最强 物理 - 待补强 语文 注脚；视差数据块 600.3 + 层次 + 9.7 差额；**视差海拔便笺**（山脚 / 山腰 / 远峰三段、`data-start/end` 滚动区间 0.04–0.28 / 0.29–0.54 / 0.55–0.80、+66、首考 574、趋势折线 `px-draw`、六根六科柱、高三第一次模拟考试、9.7、最高峰 顶尖 985 · 660）；吸附 4 页（最近 / 最高 / 成长 / 下一站，640、+66、9.7）+ 两个大雷达画布 `snapRadar0Canvas / snapRadar1Canvas` + 2 组短图例 + 成长曲线 `sl-growth-svg / sl-growth-line` + 七档层次阶梯（`is-current / is-next`、`下一站 +9.7`）+ 4 个圆点、横向 7 张卡 + 7 个详情按钮 + tone 类 + `/ 07`、切回立体不抛错；清空后卷首空态（无定位、载入示例按钮、等待第一次录入）+ 速览空态（暂无完整考试、6 条 `—`、注脚提示）+ 长卷三块空态（吸附无圆点、横向 `is-empty + is-fallback`、视差「等待第一次完整考试」、`/ 00`）+ **空数据三张海拔便笺占位**（山脚从这里起步 / 还没有考试记录 / 远峰会点亮目标层次与差额、6 根虚线柱、无折线、`当前 · —`）→ **[3c] 报告海报导出**：记录型 2D 上下文调用 `renderReportPoster(light)`，断言画布 2160×2920、文本含「成绩报告」/ 离线声明 / `600.3` / `640` / 「中上 211 / 强一本」及差额文案、六科名、雷达 / 单科 / 走势标题、页脚免责声明；`dark` 再绘不抛错；`openReportExport()` 在桩 Canvas 上建预览弹窗（含 `reportPreviewImg` 与浅/深切换按钮）、`setReportPreviewTheme(dark/light)` 重绘、`downloadReportImage()` 在缺 `toBlob` 时走 `toDataURL` 回退不抛错 → 录入不完整考试（不计总分但计入单科）→ 录入完整考试（总分 663、归入顶尖 985）→ 名称/超满分拦截 → 编辑回填与保存 → 删除确认 → 选科切换（改为史政地后完整考试变 0，切回后恢复，且旧科目数据未被删除）→ 导入 JSON → 导出 → 主题循环 → 落盘与重新载入 → 清空 → 清空后立体视图空数据降级（全虚线空位、塔阵空、无游标、读数卡 `—`，不抛异常）→ 清空后报告海报空数据降级（封面「暂无」、雷达「暂无成绩数据」、走势空态，不抛异常）→ 作者主页链接 `https://github.com/WWKKX2` 在 HTML 中出现 ≥3 处且含 `data-ext-home`；`themeResolved()` 对 light/dark/auto 映射正确；无 View Transitions 时 `cycleTheme()`（浅色 → 深色）给 `html` 挂上 `theme-fading` 并立即应用深色主题。
 
 **C. 两轮独立静态审查**（子代理，逐行人工阅读）：括号/字符串闭合、未定义引用、拼写、不存在的 DOM id、`this` 指向——五类问题均为"未发现"。
 
@@ -422,6 +446,22 @@ Canvas 按 `devicePixelRatio` 缩放，保证 Retina 屏不糊；`ResizeObserver
 用真实 UI 流程（设置 → 载入示例数据 → 确认）载入 7 条示例数据 → 点「立体」tab → 悬停扫描三场景读取 `#solidTip` 文本（柱：平均分 / 得分率 / 最高最低 / 最近一次 / 较六科平均；塔：六科明细 + 总分 + 层次 + 班排年排；台阶：区间 / 参考 / 级别）→ 拖动环绕 192px 截图核对 → 「复位视角」→ 切 `exams` / `tiers` → 切深色主题重拍三场景 → `390×844` 移动端（读数卡单列、沙盘收紧边距与字号、标签不重叠）；全程 `ERRORS: none`。深浅两版整屏截图存档于 `docs/solid-preview-light.png` / `docs/solid-preview-dark.png`。
 
 > 尚未做"真实手机上触屏手势"的人工验收；触屏路径仅按 `pointer` 事件与 `touch-action: pan-y` 设计推导，如需可按真机反馈微调。
+
+**D3. 长卷滚动叙事实测（无头 Chromium CDP，2027-01-02）**
+
+- **桌面 1440×900**：真实 UI 流程（设置 → 载入示例数据 → 长卷）；`--pin-top=64px`，`#pxSec` 高 1980、`pxScroll≈1280`；`p=0` 四层位移均为 0，`p=20%` HUD 为 `远 38 · 中 77 · 近 127 · 前 180 px`，`p=50%` 回 0，`p=80%` 反向；吸附 4 个圆点点击后 `scrollTop = 0 / 760 / 1520 / 2280`，`.on` 同步；横向 7 张卡，`#hsTrack scrollWidth=3524`、`clientWidth=1440`、`max=2084`、`#scrollGallery offsetHeight=2920`，页滚 `0 / 50% / 100%` 对应位移 `0 / -1042.5 / -2084`、编号 `01 → 04 → 07`、进度条 `0 → 1`；卡片「成绩详情 ↗」切到成绩视图并展开对应考试（`open=1`）；章节链接 / 吸附页 CTA 跳转后 `hsAnchor.top = 78.4px`（= 64 + 14）；`documentElement / body` 横向溢出均为 0。浅色与真正暗色（循环主题直到 `html[data-theme="dark"]`）均截屏核对，视差统计落在天空、云带在太阳下方、画廊进度线拉通。
+- **移动端 390×844**：`--pin-top=110px`；横向 `hscroll is-fallback`，`#hsTrack overflow-x:auto`、`scrollWidth=2343 / clientWidth=374`，卡片 `320×430`；吸附舞台 700px，四页 `scrollWidth = clientWidth = 360`；整页 `documentElement / body` 横向溢出 0；4 个 `.scroll-reveal` 全部 `.in`；章节链接跳转 `snapAnchor.top = 124px`（= 110 + 14）；截图核对封面、视差（太阳在山脊后、统计不压图）、吸附头与第 3 页、横向卡片与卷尾、暗色视差与画廊。
+- **reduced-motion**：`html` 无 `scroll-fx`、`#pxSec` 高 720、`#pxPin position:relative`、横向 `is-fallback` + `overflow-x:auto`、封面可见；**空数据**：`#scrollSnap.is-empty`、无圆点、`.hscroll.is-empty.is-fallback`、0 卡、横向溢出 0。
+- 预览图存档（2027-01-02 后山抬高版）：`docs/scroll-preview-light.png`（浅色成长山景 P94 三张海拔便笺，785,262 字节）、`docs/scroll-preview-dark.png`（深色成绩回望第 1 页 560 大雷达，574,510 字节）。
+- **2027-01-02 晚 · 长卷升级为主页 + 融合概览实测**：全新用户配置首次打开直接落在 `v-scroll`（tab「长卷」aria-selected=true，空数据卷首 / 速览占位正常）；点卷首「载入示例数据」后卷首渲染 `600.3 / 750`、`中上 211 / 强一本 · 还差 9.7 分`、最近完整 640、最强科目 物理 85.2/100、平均班排 11.6（记录 7 次 · 最好第 5 名）、平均年排 111.7（记录 7 次 · 最好第 61 名）、日期跨度 `2025.06.28 — 2026.04.11`，CTA 为「录入考试成绩 / 导出报告图片 / 查看图表」；桌面 1440×900 卷首 `1140×446`、速览两卡 `595×434 / 527×434` 等高；章节胶囊跳转 `glanceAnchor.top = 78.1px`（= pin 64 + 14），`scrollRadarCanvas` 实际绘制（采样非透明像素 222），副标题 `高三第一次模拟考试 · 半径 = 得分率`，2 项图例、6 条单科平均，注脚「最强 物理 85.2 / 100 · 待补强 语文 111.1 / 150」；点「录入考试成绩」切到 `input` 视图正常；浅 / 深色截屏核对卷首与速览；移动端 390×844 卷首 `362×766`（空）/ `362×821`（有数据），速览两卡 `362×406 / 362×451` 单列堆叠，`glanceAnchor.top = 124px`（= 110 + 14），雷达 324×252 正常绘制，`overflowX = 0`（空数据 / 有数据 / 速览均 0）；`shot.py --only desktop` 静态自检 `scriptSyntax / markupIntegrity PASS，consoleErrors 0，brokenImages 0`。
+
+- **D4. 2027-01-02 滚动升级实测（视差便笺 / 全屏吸附 / 响应式 / 降级）**：
+  - **桌面 1440×900**：`#pxSec` 由 220svh 增至 300svh（实测高 2700px，pin 836px，`--pin-top=64`）；`p=0.94` 时标题盒 `x204 y103 w455`（右缘 659）、远峰便笺 `x689 y173 w331 h172`、太阳 `x1049 y149 w180`，三卡 + 太阳 + 标题 + HUD 互不重叠；三张便笺按 0.04–0.28 / 0.29–0.54 / 0.55–0.80 依次显现，过去折线 `stroke-dashoffset` 随 `cp` 从 1 描到 0，当前焦点卡群青描边；浅 / 深色截屏核对。
+  - **全屏吸附舞台**：`.snap-shell` 全出血 1440 宽、无圆角、顶部 2px 群青线进入时 `scaleX 0→1`；`.snap-stage` 1440×836（= 900 − 64）；页 1 / 2 大雷达 `#snapRadar0Canvas / #snapRadar1Canvas` 实测 560×560 且已绘制（非透明采样 799），图例各 2 项（最近完整考试 / 六科平均、最高一次考试 / 六科平均）；页 3 成长曲线 640×340（平滑面积曲线、数值 574/562/599/611/616/640、首中尾日期）；页 4 七档 Tier Ladder（顶尖 985 660–750 … 本科线以下 0–484；当前 中上 211 / 强一本 580–610 标 `现在 · 600.3`，下一档 中游 985 / 顶尖 211 610–630 标 `下一站 +9.7`）；切页文案错峰入场 + 雷达 / 曲线重播。
+  - **平板 / 窄桌面无重叠**：1024×768（`#pxSec` 2304px、pin 984×704、吸附舞台 1024×704、大雷达 516×516）、1150×800、901×700、768×800（≤900 三列便笺，卡底 784 < pin 底 800），在 `p=0.20 / 0.42 / 0.65 / 0.70 / 0.94` 五个滚动点检测：三张便笺与标题 / 太阳 / HUD / 彼此零重叠、入场过程不入 `overflow:clip` 裁切区、`overflowX=0`。
+  - **移动端 390×844**：`--pin-top=110`，视差三卡纵向堆叠（底 830 < pin 底 844），太阳在 `p=0.10` 透明度 0.333、`p=0.20` 起为 0（不再从半透明卡片透出）；吸附舞台 390×734，大雷达 320×320、六轴标签两行 `raw / pct` → `compact` 只留 `pct`（语文 77.3% … 物理 90.0%，无裁切），图例两项同行单行（高 23px）；点击圆点 3 后 `scrollTop = 1468 = 2 × 734`、`.is-active` 与圆点同步第 3 页。
+  - **reduced-motion**：`html` 无 `scroll-fx`，`#pxSec` 高 720px、三张便笺透明度均为 1；吸附 `.snap-shell.is-live`，页内文案与视觉列透明度均为 1；手机端降级 `#pxPin` 高 920px、标题底 424、三卡 640–1034 依次排开不重叠、太阳 `display:none`、无横向溢出。
+  - **空数据**：三张便笺占位正常（`p=0.62` 时第三张正在淡入 0.59，其余 1；位置均在 pin 内）；`.snap-stage.is-empty` 文案「还没有完整成绩，这四页先留白。」正常、整块高 322px、`overflowX=0`；`node test/unit-check.js` 57 项 / 86 个引用 id 全通过，`node test/smoke-test.js` 138 项全通过，`shot.py --only desktop` 为 `STATUS: OK / scriptSyntax PASS / markupIntegrity PASS / consoleErrors 0 / brokenImages 0`（doc 1440×5231）；`cdp_copy_check.py` 桌面 1440 / 平板 1024 / 移动 390 实测 26 个滚动设计术语命中 0、HUD 隐藏、无重叠、`overflowX=0`。
 
 **D2. 报告海报导出实测（无头 Chromium CDP，2026-12-31）**
 
@@ -435,6 +475,9 @@ Canvas 按 `devicePixelRatio` 缩放，保证 Retina 屏不糊；`ResizeObserver
 - 说明：本机自动化命令行会话（无桌面窗口站）里启动 exe 时 WebView2 控制器创建会失败并走诊断分支，这属于会话限制，交互式桌面（双击）不受影响。
 - 加入成绩报告图片导出后重新执行 `build.bat --nopause`：`pack\dist\index.html` 与根 `index.html` SHA-256 一致（`9F205500…`），产物 `GradeReport.exe` 7,565,312 字节（约 7.2 MB）。exe 内 WebView2 的 `a.download` 下载行为未经真机人工验收（同源 Chromium 已实测下载成功）。
 - 主题切换动效与作者主页链接加入后再次执行 `build.bat --nopause`：`GradeReport.exe` 7,660,544 字节（约 7.7 MB），`pack\dist\index.html` 与根 `index.html` 哈希一致；`pack/titlebar.go` 新增 `open:<url>` 外链分支通过 `go build`（无编译错误）。
+- 长卷视图加入后执行 `build.bat --nopause`（2027-01-02）：`GradeReport.exe` 7,726,592 字节，`pack\dist\index.html` 与根 `index.html` SHA-256 一致（`FFE8D281…`）。
+- 长卷升级为主页并融合概览后再次执行 `build.bat --nopause`（2027-01-02）：`GradeReport.exe` **7,737,344 字节（约 7.4 MB）**，`pack\dist\index.html` 与根 `index.html` SHA-256 一致（`A1C0ECE31DCD2C9849C8B58CBA6D1C5B1CE19946D6E43C93A3ACA27AA11DC861`）；本轮未在真实桌面会话中重新启动 exe 人工验收。
+- 视差后山抬高后再次执行 `build.bat --nopause`（2027-01-02）：`index.html` **6,699 行 / 338,739 字节（约 330.8 KB）**，SHA-256 `632CC97A5F123D6509A7CE8BC48819A0C261CC63B4656E0D140A73929558F8FB`；`pack\dist\index.html` 与根 `index.html` 哈希一致；`GradeReport.exe` **7,770,624 字节（约 7.4 MB）**，SHA-256 `0BB2990E97AF65C401933E1A3CBF2EDF5B935669F6B623EF5FCD21D7A76E00C5`（文案清理版为 7,770,624 字节 / `999118F8…`，滚动升级版为 7,771,648 字节 / `DD50411A…`）；未在真实桌面会话中重新启动 exe 人工验收。
 
 **F. 主题切换动效与作者主页链接实测（无头 Chromium CDP，2026-12-31）**
 
